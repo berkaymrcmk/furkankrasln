@@ -26,6 +26,11 @@ const cards       = Array.from(document.querySelectorAll(".holo-card"));
 const N = cards.length;
 const GAP_Z = 700;
 
+const visCvs      = document.getElementById("audio-visualizer");
+const vctx        = visCvs ? visCvs.getContext("2d") : null;
+const visCvsB     = document.getElementById("audio-visualizer-bottom");
+const vctxB       = visCvsB ? visCvsB.getContext("2d") : null;
+
 /* Wide zigzag: center → far right → far left → far right → far left */
 const OFFX = [0, 220, -220, 220, -220];
 const OFFY = [0,  20,  -15,  20,  -15];
@@ -42,6 +47,14 @@ let touring = false;
 function resize(){
     ambCvs.width  = burstCvs.width  = window.innerWidth;
     ambCvs.height = burstCvs.height = window.innerHeight;
+    if(visCvs) {
+        visCvs.width = window.innerWidth;
+        visCvs.height = 200;
+    }
+    if(visCvsB) {
+        visCvsB.width = window.innerWidth;
+        visCvsB.height = 200;
+    }
 }
 window.addEventListener("resize", resize);
 resize();
@@ -188,47 +201,60 @@ function autoTour(){
 }
 
 /* ════════════════════════════════════
-   PARTICLES
+   PARTICLES (STARFIELD WARP)
 ════════════════════════════════════ */
 const CLR = ["255,255,255","180,100,255","80,180,255","255,80,160","80,255,200"];
-const amb = Array.from({length:100}, ()=>({
-    x: Math.random()*window.innerWidth,
-    y: Math.random()*window.innerHeight,
-    r: .5+Math.random()*1.8,
-    vx: (Math.random()-.5)*.35, vy: (Math.random()-.5)*.35,
-    a: .12+Math.random()*.45, ad: Math.random()>.5 ? 1 : -1,
+const amb = Array.from({length:200}, ()=>({
+    x: (Math.random() - 0.5) * window.innerWidth * 2.5,
+    y: (Math.random() - 0.5) * window.innerHeight * 2.5,
+    z: Math.random() * 1000,
+    prevZ: Math.random() * 1000,
     c: CLR[Math.floor(Math.random()*CLR.length)]
 }));
-const trail = [];
-window.addEventListener("mousemove", e=>{
-    if(Math.random()>.5) return;
-    trail.push({
-        x:e.clientX, y:e.clientY,
-        r:1.2+Math.random()*2, a:.55,
-        vx:(Math.random()-.5)*1.5,
-        vy:(Math.random()-.5)*1.5-.5,
-        c:CLR[Math.floor(Math.random()*CLR.length)]
-    });
-    if(trail.length>80) trail.shift();
-});
 
 function drawP(){
     actx.clearRect(0,0,ambCvs.width,ambCvs.height);
+    const cx = ambCvs.width / 2;
+    const cy = ambCvs.height / 2;
+    
+    // Draw intense neon warp lines
     amb.forEach(p=>{
-        p.x+=p.vx; p.y+=p.vy; p.a+=.003*p.ad;
-        if(p.a>.65||p.a<.06) p.ad*=-1;
-        if(p.x<0) p.x=ambCvs.width;  if(p.x>ambCvs.width)  p.x=0;
-        if(p.y<0) p.y=ambCvs.height; if(p.y>ambCvs.height) p.y=0;
-        actx.beginPath(); actx.arc(p.x,p.y,p.r,0,Math.PI*2);
-        actx.fillStyle=`rgba(${p.c},${p.a.toFixed(2)})`; actx.fill();
+        p.prevZ = p.z;
+        p.z -= 5; // speed of light streaks
+        if(p.z <= 1) {
+            p.z = 1000;
+            p.prevZ = 1000;
+            p.x = (Math.random() - 0.5) * ambCvs.width * 2.5;
+            p.y = (Math.random() - 0.5) * ambCvs.height * 2.5;
+        }
+        
+        const perspective = 400 / p.z;
+        const px = cx + p.x * perspective;
+        const py = cy + p.y * perspective;
+        
+        const prevPerspective = 400 / p.prevZ;
+        const prevPx = cx + p.x * prevPerspective;
+        const prevPy = cy + p.y * prevPerspective;
+        
+        // Don't draw if outside screen bounds
+        if(px < 0 || px > ambCvs.width || py < 0 || py > ambCvs.height) return;
+        
+        actx.beginPath(); 
+        actx.moveTo(prevPx, prevPy);
+        actx.lineTo(px, py);
+        
+        actx.lineWidth = Math.max(1, 4 * perspective);
+        actx.lineCap = "round";
+        const alpha = Math.min(1, Math.max(0, 1 - (p.z / 1000)));
+        
+        // Heavy Neon Glow
+        actx.shadowBlur = 15;
+        actx.shadowColor = `rgba(${p.c}, 1)`;
+        actx.strokeStyle = `rgba(${p.c}, ${alpha.toFixed(2)})`; 
+        
+        actx.stroke();
     });
-    for(let i=trail.length-1;i>=0;i--){
-        const p=trail[i];
-        p.x+=p.vx; p.y+=p.vy; p.a-=.028; p.r*=.96;
-        if(p.a<=0){ trail.splice(i,1); continue; }
-        actx.beginPath(); actx.arc(p.x,p.y,p.r,0,Math.PI*2);
-        actx.fillStyle=`rgba(${p.c},${p.a.toFixed(2)})`; actx.fill();
-    }
+    
     requestAnimationFrame(drawP);
 }
 drawP();
@@ -281,20 +307,149 @@ document.addEventListener("mousemove", e=>{
 function handleEnter(e){
     if(lockHidden) return;
     lockHidden = true;
-    const ex = e.clientX||(e.touches&&e.touches[0].clientX)||window.innerWidth/2;
-    const ey = e.clientY||(e.touches&&e.touches[0].clientY)||window.innerHeight/2;
+    
+    let ex = window.innerWidth / 2;
+    let ey = window.innerHeight / 2;
+    if(e) {
+        if(e.clientX !== undefined) {
+            ex = e.clientX;
+            ey = e.clientY;
+        } else if(e.changedTouches && e.changedTouches.length > 0) {
+            ex = e.changedTouches[0].clientX;
+            ey = e.changedTouches[0].clientY;
+        }
+    }
+    
     triggerBurst(ex,ey);
     lockScreen.classList.add("fade-out");
+    
+    // IMPORTANT: Make visible BEFORE calling play() to prevent Safari from blocking
+    introCont.style.display = "flex";
+    mainContent.classList.remove("hidden");
+    
     introVid.muted = false;
     bgVid.muted = false;
+    
+    // AUDIO VISUALIZER (Simulated to prevent CORS muting on local files)
+    if(!window.visualizerStarted) {
+        window.visualizerStarted = true;
+        
+        function drawVisualizer() {
+            if(!vctx) return;
+            vctx.clearRect(0, 0, visCvs.width, visCvs.height);
+            if(vctxB) vctxB.clearRect(0, 0, visCvsB.width, visCvsB.height);
+            
+            const time = Date.now() / 1000; 
+            const h = visCvs.height;
+            const w = visCvs.width;
+            
+            // Simulated audio energy for EQ reaction
+            let rhythm = Math.pow(Math.sin(time * 4 * Math.PI), 4); // Steady pulse
+            let drum = (Math.random() > 0.95) ? Math.random() : 0;  // Random sharp beat
+            let audioEnergy = (rhythm * 0.3) + (drum * 0.7);
+            
+            // Northern Lights (Aurora) colors - Much more faded/faint
+            const colors = [
+                `hsla(150, 100%, 55%, 0.25)`, // Emerald Green
+                `hsla(190, 100%, 55%, 0.25)`, // Cyan Blue
+                `hsla(280, 100%, 65%, 0.25)`  // Purple/Magenta
+            ];
+            
+            for(let i = 0; i < 3; i++) {
+                vctx.beginPath();
+                vctx.moveTo(0, 0);
+                if(vctxB) {
+                    vctxB.beginPath();
+                    vctxB.moveTo(0, h);
+                }
+                
+                let baseH = h * 0.15; // Base aurora thickness
+                let waveFreq = 0.003 + (i * 0.001);
+                let speed = 2 + i;
+                
+                let maxW = Math.ceil(w / 20) * 20;
+                
+                for(let x = 0; x <= maxW; x += 20) {
+                    // Smooth flowing horizontal wave
+                    let wave1 = Math.sin(x * waveFreq - time * speed);
+                    let wave2 = Math.sin(x * 0.01 + time * (speed * 1.5));
+                    
+                    let rawY = baseH + (wave1 * baseH * 0.6) + (wave2 * baseH * 0.4);
+                    
+                    // EQ Reaction: Multiply Y based on audio energy (heavy spikes towards center)
+                    let centerDist = Math.abs(x - w/2) / (w/2);
+                    let localBass = 1 - (centerDist * 0.3); // Slightly stronger in center
+                    let reaction = 1 + (audioEnergy * localBass * 3.5); 
+                    
+                    let finalY = rawY * reaction;
+                    vctx.lineTo(x, finalY);
+                    if(vctxB) vctxB.lineTo(x, h - finalY);
+                }
+                
+                vctx.lineTo(maxW, 0);
+                vctx.lineTo(0, 0);
+                vctx.closePath();
+                
+                if(vctxB) {
+                    vctxB.lineTo(maxW, h);
+                    vctxB.lineTo(0, h);
+                    vctxB.closePath();
+                }
+                
+                // Aurora Gradient (Dense color on top, fades to transparent on bottom)
+                let grad = vctx.createLinearGradient(0, 0, 0, h);
+                grad.addColorStop(0, colors[i]);
+                grad.addColorStop(1, 'transparent');
+                
+                vctx.fillStyle = grad;
+                
+                // Soft neon glow
+                vctx.shadowBlur = 40;
+                vctx.shadowColor = colors[i];
+                
+                vctx.fill();
+                
+                if(vctxB) {
+                    let gradB = vctxB.createLinearGradient(0, h, 0, 0);
+                    gradB.addColorStop(0, colors[i]);
+                    gradB.addColorStop(1, 'transparent');
+                    vctxB.fillStyle = gradB;
+                    vctxB.shadowBlur = 40;
+                    vctxB.shadowColor = colors[i];
+                    vctxB.fill();
+                }
+            }
+            
+            requestAnimationFrame(drawVisualizer);
+        }
+        drawVisualizer();
+    }
+    
+    let playFailed = false;
+
+    let introPromise = introVid.play();
+    if(introPromise !== undefined) {
+        introPromise.catch(e => {
+            console.warn("Intro Play Error:", e);
+        });
+    }
+
+    let bgPromise = bgVid.play();
+    if(bgPromise !== undefined) {
+        bgPromise.catch(e => {
+            console.warn("BG Play Error in handleEnter:", e);
+        });
+    }
+
     setTimeout(()=>{
         lockScreen.style.display = "none";
-        introCont.style.display = "flex";
-        introVid.play().catch(()=> showMain());
+        if(playFailed){
+            introCont.style.display = "none";
+        }
     }, 800);
 }
 lockCardEl.addEventListener("click",      handleEnter);
-lockCardEl.addEventListener("touchstart", handleEnter, {passive:true});
+lockCardEl.addEventListener("touchend",   handleEnter, {passive:true});
 
 introVid.addEventListener("ended", ()=>{
     introCont.style.opacity = "0";
@@ -308,7 +463,13 @@ function showMain(){
     mainContent.classList.remove("hidden");
     void mainContent.offsetWidth;
     mainContent.classList.add("visible");
-    bgVid.play().catch(()=>{});
+    
+    let bgP = bgVid.play();
+    if(bgP !== undefined){
+        bgP.catch((e)=>{
+            console.warn("BG Play Error in showMain:", e);
+        });
+    }
 
     positionCards();
     cur = 0;

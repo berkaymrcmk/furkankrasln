@@ -13,6 +13,10 @@
 </head>
 <body>
 
+    <!-- AUDIO VISUALIZER (TOP & BOTTOM EDGES) -->
+    <canvas id="audio-visualizer"></canvas>
+    <canvas id="audio-visualizer-bottom"></canvas>
+
     <canvas id="particle-canvas"></canvas>
 
     <!-- LOCK SCREEN -->
@@ -22,10 +26,7 @@
                 <div class="card-inner">
                     <div class="card-glow"></div>
                     <div class="lock-icon-wrap">
-                        <i class="fa-solid fa-lock lock-icon"></i>
-                        <div class="lock-ring ring-1"></div>
-                        <div class="lock-ring ring-2"></div>
-                        <div class="lock-ring ring-3"></div>
+                        <i class="fa-solid fa-fingerprint lock-icon"></i>
                     </div>
                     <p class="lock-label">Ayrıcalıklı bir deneyim için dokun!</p>
                     <div class="lock-hint"><span></span><span></span><span></span></div>
@@ -36,7 +37,7 @@
 
     <!-- INTRO VIDEO -->
     <div id="intro-container">
-        <video id="intro-video" playsinline>
+        <video id="intro-video" playsinline webkit-playsinline preload="auto">
             <source src="logo1.mp4" type="video/mp4">
         </video>
     </div>
@@ -44,7 +45,7 @@
     <!-- MAIN CONTENT -->
     <div id="main-content" class="hidden">
 
-        <video id="bg-video" loop playsinline>
+        <video id="bg-video" loop playsinline webkit-playsinline preload="auto">
             <source src="backgroundv.mp4" type="video/mp4">
         </video>
         <div class="bg-overlay"></div>
@@ -58,15 +59,21 @@
             <span class="dot" data-i="4"></span>
         </div>
 
+        <!-- BRAND TITLE -->
+        <div id="brand-title">
+            <h1>FURKAN KARAASLAN</h1>
+            <p>MUSIC OF YOUR LIFE</p>
+        </div>
+
         <!-- 3D tunnel -->
         <div id="scene">
             <div id="camera">
 
                 <a href="https://on.soundcloud.com/NG1wVFS1RdTlltqpP7" target="_blank"
                    class="holo-card soundcloud" data-i="0" data-color="255,85,0">
-                    <div class="holo-foil"></div>
                     <div class="holo-glow"></div>
                     <div class="holo-body">
+                        <div class="holo-foil"></div>
                         <i class="fa-brands fa-soundcloud"></i>
                         <span>SoundCloud</span>
                     </div>
@@ -74,9 +81,9 @@
 
                 <a href="https://open.spotify.com/user/tahzr4o73hhb5x85kwjz6hhdn?si=ff64a138a0ba449e"
                    target="_blank" class="holo-card spotify" data-i="1" data-color="29,185,84">
-                    <div class="holo-foil"></div>
                     <div class="holo-glow"></div>
                     <div class="holo-body">
+                        <div class="holo-foil"></div>
                         <i class="fa-brands fa-spotify"></i>
                         <span>Spotify</span>
                     </div>
@@ -84,9 +91,9 @@
 
                 <a href="https://www.beatport.com/account/profile" target="_blank"
                    class="holo-card beatport" data-i="2" data-color="2,255,149">
-                    <div class="holo-foil"></div>
                     <div class="holo-glow"></div>
                     <div class="holo-body">
+                        <div class="holo-foil"></div>
                         <i class="fa-solid fa-headphones"></i>
                         <span>Beatport</span>
                     </div>
@@ -94,9 +101,9 @@
 
                 <a href="https://www.instagram.com/furkankaraaslnn?igsh=MWx2dDdscnFkYnQxbw%3D%3D&utm_source=qr"
                    target="_blank" class="holo-card instagram" data-i="3" data-color="225,48,108">
-                    <div class="holo-foil"></div>
                     <div class="holo-glow"></div>
                     <div class="holo-body">
+                        <div class="holo-foil"></div>
                         <i class="fa-brands fa-instagram"></i>
                         <span>Instagram</span>
                     </div>
@@ -104,9 +111,9 @@
 
                 <a href="mailto:furkankaraaslnn@gmail.com"
                    class="holo-card email" data-i="4" data-color="234,67,53">
-                    <div class="holo-foil"></div>
                     <div class="holo-glow"></div>
                     <div class="holo-body">
+                        <div class="holo-foil"></div>
                         <i class="fa-solid fa-envelope"></i>
                         <span>E-Mail</span>
                     </div>
